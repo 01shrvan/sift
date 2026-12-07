@@ -6,4 +6,6 @@ eval/corpus/
 eval/truth/
 eval/out/
 *.log
+worker-out.json
+agensi/*.zip
 .wrangler/
