@@ -26,8 +26,11 @@ paths:
                     example: ok
   /v1/parse:
     post:
-      summary: Parse a resume into JSON Resume
+      summary: Parse a resume file into JSON Resume
       operationId: parseResume
+      description: >-
+        Upload a PDF or DOCX in the `file` field, or send raw document bytes. JSON text input is
+        available at `/v1/parse/text`.
       requestBody:
         required: true
         content:
@@ -40,14 +43,26 @@ paths:
                   type: string
                   format: binary
                   description: A PDF or DOCX resume, up to 10MB
-          application/json:
+          application/pdf:
             schema:
-              type: object
-              required: [text]
-              properties:
-                text:
-                  type: string
-                  description: Plain resume text, when the caller has already extracted it
+              type: string
+              format: binary
+              description: Raw PDF bytes, up to 10MB
+          application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+            schema:
+              type: string
+              format: binary
+              description: Raw DOCX bytes, up to 10MB
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              description: Raw document bytes, up to 10MB
+          application/zip:
+            schema:
+              type: string
+              format: binary
+              description: Raw DOCX bytes sent as a ZIP container, up to 10MB
       responses:
         "200":
           description: The parsed resume
@@ -67,8 +82,58 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "415":
+          description: Unsupported request media type; use /v1/parse/text for JSON text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
           description: The document could not be read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/parse/text:
+    post:
+      summary: Parse already-extracted resume text
+      operationId: parseResumeText
+      description: >-
+        Send plain resume text in a JSON object. Sift extracts an existing summary section; it
+        does not generate one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  description: Plain resume text, up to 10MB
+      responses:
+        "200":
+          description: The parsed resume
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resume"
+        "400":
+          description: The request body is invalid or missing text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: The request exceeds 10MB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "415":
+          description: Expected application/json
           content:
             application/json:
               schema:

@@ -30,10 +30,17 @@ get the text out of the PDF themselves. That is the hard part. sift takes the fi
 ```
 GET  /v1/health
 POST /v1/parse
+POST /v1/parse/text
 ```
 
-`POST /v1/parse` accepts a `multipart/form-data` upload in a field named `file`, a JSON body
-`{"text": "..."}`, or raw bytes. PDF and DOCX are detected by magic bytes. Limit is 10MB.
+`POST /v1/parse` accepts a PDF or DOCX as a `multipart/form-data` upload in a field named
+`file`, or as raw document bytes. JSON bodies are rejected here so the file-upload contract
+stays clear.
+
+`POST /v1/parse/text` accepts JSON with a non-empty `text` field when the caller has already
+extracted the resume text. The request limit is 10MB. Sift extracts a summary that is present
+in the resume; it does not generate one. `basics.summary` is `null` when no summary text is
+found.
 
 The response is [JSON Resume](https://jsonresume.org/schema) shaped, plus a `meta` block:
 
@@ -108,8 +115,6 @@ pnpm dev          # node, verified at 45ms per parse
 
 Deploying is free. `deno deploy` needs a real terminal for its browser login, so run it
 yourself rather than through a tool.
-
-Listing copy, pricing and the publishing steps for RapidAPI are in [LISTING.md](LISTING.md).
 
 Confirm Deno Deploy's current free limits at signup. They retired the old plan in July 2026
 and the numbers above are from the replacement.

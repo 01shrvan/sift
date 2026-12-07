@@ -12,7 +12,7 @@ export type SectionKind =
   | "volunteer";
 
 const VOCABULARY: ReadonlyArray<{ kind: SectionKind; patterns: RegExp }> = [
-  { kind: "summary", patterns: /^(?:professional\s+|career\s+|personal\s+)?(?:summary|profile|objective|about(?:\s+me)?|overview)$/ },
+  { kind: "summary", patterns: /^(?:(?:professional|career|personal|executive|profile|candidate|resume|cv)\s+)?(?:summary|profile|objective|about(?:\s+me)?|overview|personal\s+statement|summary\s+of\s+qualifications|qualifications\s+summary)$/ },
   { kind: "work", patterns: /^(?:work|professional|employment|industry|industrial|relevant)?\s*(?:experience|history|employment)$|^(?:internships?|work)$|^career\s+history$/ },
   { kind: "education", patterns: /^(?:education(?:al)?|academics?|academic\s+background|qualifications?|educational\s+qualifications?|academic\s+qualifications?)$/ },
   { kind: "skills", patterns: /^(?:technical\s+|core\s+|key\s+|professional\s+)?(?:skills|competenc(?:y|ies)|technologies|tech\s+stack|expertise|proficienc(?:y|ies))$/ },

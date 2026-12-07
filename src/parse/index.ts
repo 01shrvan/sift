@@ -23,10 +23,24 @@ function findLabel(header: string[], name: string | null): string | null {
   for (let i = index + 1; i < header.length; i++) {
     const line = header[i]!;
     if (line.length > 80 || NAME_REJECT.test(line)) continue;
-    if (line.split(/\s+/).length > 8) continue;
+    if (line.split(/\s+/).length > 6 || /[.!?;]/.test(line)) continue;
     return line;
   }
   return null;
+}
+
+function findPreambleSummary(header: string[], name: string | null, label: string | null): string | null {
+  if (header.length > 10) return null;
+  const candidates = header.filter((line) => {
+    if (line === name || line === label) return false;
+    if (/@|https?:|www\.|\b(?:linkedin|github)\.com\b/i.test(line)) return false;
+    if (/(?:\+?\d[\d ().-]{6,}\d)/.test(line)) return false;
+    return line.split(/\s+/).length >= 6 && line.length >= 35;
+  });
+  if (candidates.length === 0) return null;
+  const summary = candidates.join(" ").trim();
+  if (summary.split(/\s+/).length < 8) return null;
+  return summary.slice(0, 800);
 }
 
 function parseCertificates(lines: string[]): Certificate[] {
@@ -103,6 +117,8 @@ export function assemble(text: string): Omit<Resume, "meta"> {
   const summary = sections.get("summary");
   if (summary !== undefined && summary.length > 0) {
     resume.basics.summary = summary.map((l) => (isBullet(l) ? stripBullet(l) : l)).join(" ");
+  } else {
+    resume.basics.summary = findPreambleSummary(header, resume.basics.name, resume.basics.label);
   }
 
   resume.work = parseWork(sections.get("work") ?? []);
