@@ -92,7 +92,7 @@ const INDEX_HTML = `<!doctype html>
 app.get("/", (c) => {
   const base = new URL(c.req.url).origin;
   if ((c.req.header("accept") ?? "").includes("text/html")) {
-    return c.html(INDEX_HTML.replace("__BASE__", base));
+    return c.html(INDEX_HTML.replaceAll("__BASE__", base));
   }
   return c.json({
     name: "sift",

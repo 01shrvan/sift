@@ -67,7 +67,7 @@ guessing, because for a parser, quiet omission is worse than a visible gap.
 ```bash
 pnpm install
 pnpm dev          # node, http://localhost:8787
-pnpm test         # 144 tests
+pnpm test         # unit and endpoint regression suite
 pnpm lint         # typecheck, strict
 npx wrangler dev  # the cloudflare workers runtime
 ```
@@ -83,7 +83,8 @@ Latest run, 3 documents, 76 fields graded:
 accuracy       100.0%
 invented       0 (0.0% of attempted)
 missed         0
-latency p50    49.6ms
+latency p50    47.2ms
+latency p99    329.6ms
 ```
 
 Read that with the sample size in mind. Three documents is a small corpus and the parser was

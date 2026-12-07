@@ -37,6 +37,68 @@ describe("root route", () => {
   });
 });
 
+describe("parse endpoints", () => {
+  it("directs JSON text away from the file endpoint", async () => {
+    const res = await app.request("/v1/parse", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "Jane Doe\\nEXPERIENCE\\nAcme" }),
+    });
+
+    expect(res.status).toBe(415);
+    expect(await res.json()).toMatchObject({ error: expect.stringContaining("/v1/parse/text") });
+  });
+
+  it("parses extracted text on its own endpoint", async () => {
+    const res = await app.request("/v1/parse/text", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: [
+          "Jane Doe",
+          "Software Engineer",
+          "jane@example.com",
+          "Backend engineer with eight years of experience building reliable APIs and high-volume services.",
+          "EXPERIENCE",
+          "Acme Corp — Staff Engineer",
+        ].join("\n"),
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { basics: { summary: string | null }; meta: { source: string } };
+    expect(body.basics.summary).toContain("eight years of experience");
+    expect(body.meta.source).toBe("text");
+  });
+
+  it("rejects malformed JSON and unsupported text media types", async () => {
+    const malformed = await app.request("/v1/parse/text", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    });
+    const wrongType = await app.request("/v1/parse/text", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "Jane Doe",
+    });
+
+    expect(malformed.status).toBe(400);
+    expect(wrongType.status).toBe(415);
+  });
+
+  it("caps text requests when the content length is absent", async () => {
+    const body = new Uint8Array(10 * 1024 * 1024 + 1);
+    const res = await app.request("/v1/parse/text", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+
+    expect(res.status).toBe(413);
+  });
+});
+
 describe("slash normalisation", () => {
   it("routes a double slash path", async () => {
     const res = await handler.fetch(new Request("http://localhost/v1/health".replace("/v1", "//v1")));

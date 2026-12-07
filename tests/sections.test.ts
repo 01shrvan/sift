@@ -11,6 +11,8 @@ describe("headingKind", () => {
     expect(headingKind("Professional Experience")).toBe("work");
     expect(headingKind("Technical Skills")).toBe("skills");
     expect(headingKind("Academic Qualifications")).toBe("education");
+    expect(headingKind("Executive Summary")).toBe("summary");
+    expect(headingKind("Profile Summary")).toBe("summary");
   });
   it("tolerates a trailing colon", () => {
     expect(headingKind("Skills:")).toBe("skills");

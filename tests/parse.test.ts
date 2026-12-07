@@ -59,6 +59,20 @@ describe("parseText", () => {
     expect(resume.basics.summary).toContain("conformance suites");
   });
 
+  it("captures an unheaded profile paragraph before the first section", () => {
+    const parsed = parseText([
+      "Jane Doe",
+      "Software Engineer",
+      "jane@example.com",
+      "Backend engineer with eight years of experience building reliable APIs and high-volume services.",
+      "EXPERIENCE",
+      "Acme Corp — Staff Engineer",
+    ].join("\n"));
+
+    expect(parsed.basics.summary).toContain("eight years of experience");
+    expect(parsed.basics.label).toBe("Software Engineer");
+  });
+
   it("reads two roles with dates and highlights", () => {
     expect(resume.work).toHaveLength(2);
     expect(resume.work[0]).toMatchObject({
