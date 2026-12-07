@@ -264,14 +264,27 @@ function blankProject(): Project {
 }
 
 const PROJECT_LINK = /\bview\s+project\b/i;
+const PROJECT_LINK_WITH_URL = /\bview\s+project\b\s+(https?:\/\/\S+)/i;
+
+function safeProjectUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return raw.trim();
+  } catch {
+    return null;
+  }
+}
 
 function projectFromHeading(line: string): Project {
   const range = hasDateRange(line) ? findDateRange(line) : null;
-  const withoutLink = line.replace(PROJECT_LINK, "").trim();
+  const projectUrlMatch = line.match(PROJECT_LINK_WITH_URL);
+  const withoutLink = line.replace(PROJECT_LINK_WITH_URL, "").replace(PROJECT_LINK, "").trim();
   const rest = range === null ? withoutLink : stripDateRange(withoutLink);
   const pieces = parts(rest);
   const project = blankProject();
   project.name = pieces[0] ?? (rest.length > 0 ? rest : null);
+  project.url = projectUrlMatch?.[1] === undefined ? null : safeProjectUrl(projectUrlMatch[1]);
   project.startDate = range?.startDate ?? null;
   project.endDate = range?.endDate ?? null;
   if (pieces.length > 1) project.description = pieces.slice(1).join(" — ");
@@ -282,8 +295,6 @@ export function parseProjects(lines: string[]): Project[] {
   const projects: Project[] = [];
   let current: Project | null = null;
 
-  // Some resume templates render each project title as a bullet with a link label.
-  // In those sections, the title marker is a stronger boundary than the bullet glyph.
   if (lines.some((line) => PROJECT_LINK.test(stripBullet(line)))) {
     for (const raw of lines) {
       const line = stripBullet(raw);

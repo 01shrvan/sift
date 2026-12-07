@@ -68,6 +68,13 @@ export const Certificate = z.object({
   url: z.string().nullable(),
 });
 
+export const Award = z.object({
+  title: z.string(),
+  awarder: z.string().nullable(),
+  date: z.string().nullable(),
+  summary: z.string().nullable(),
+});
+
 export const Language = z.object({
   language: z.string(),
   fluency: z.string().nullable(),
@@ -107,6 +114,7 @@ export const Resume = z.object({
   skills: z.array(Skill),
   projects: z.array(Project),
   certificates: z.array(Certificate),
+  awards: z.array(Award),
   languages: z.array(Language),
   meta: Meta,
 });
@@ -118,6 +126,7 @@ export type Education = z.infer<typeof Education>;
 export type Skill = z.infer<typeof Skill>;
 export type Project = z.infer<typeof Project>;
 export type Certificate = z.infer<typeof Certificate>;
+export type Award = z.infer<typeof Award>;
 export type Language = z.infer<typeof Language>;
 export type Meta = z.infer<typeof Meta>;
 
@@ -138,6 +147,7 @@ export function emptyResume(): Omit<Resume, "meta"> {
     skills: [],
     projects: [],
     certificates: [],
+    awards: [],
     languages: [],
   };
 }

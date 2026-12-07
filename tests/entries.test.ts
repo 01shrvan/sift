@@ -134,6 +134,19 @@ describe("parseProjects", () => {
     expect(projects[1]!.name).toBe("parchi");
   });
 
+  it("reads project URLs attached to View Project links", () => {
+    const projects = parseProjects([
+      "• Sift | TypeScript View Project https://example.com/sift",
+      "• Extracts structured resume data.",
+    ]);
+
+    expect(projects).toHaveLength(1);
+    expect(projects[0]!.name).toBe("Sift");
+    expect(projects[0]!.description).toBe("TypeScript");
+    expect(projects[0]!.url).toBe("https://example.com/sift");
+    expect(projects[0]!.highlights).toEqual(["Extracts structured resume data."]);
+  });
+
   it("starts a new project at linked title bullets and keeps wrapped details together", () => {
     const projects = parseProjects([
       "• Parchi | Next.js, TypeScript, React, Supabase View Project",

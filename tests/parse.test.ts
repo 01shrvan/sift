@@ -131,6 +131,24 @@ describe("parseText", () => {
   });
 });
 
+describe("parseText awards", () => {
+  it("extracts titles, awarders, dates, and summaries that are present", () => {
+    const parsed = parseText([
+      "Jane Doe",
+      "AWARDS",
+      "• Best App | Community September 2024",
+      "• Hackathon Winner | Events 2025 | Recognized for reliable tooling.",
+      "• Finalist",
+    ].join("\n"));
+
+    expect(parsed.awards).toEqual([
+      { title: "Best App", awarder: "Community September 2024", date: "2024-09", summary: null },
+      { title: "Hackathon Winner", awarder: "Events 2025", date: "2025", summary: "Recognized for reliable tooling." },
+      { title: "Finalist", awarder: null, date: null, summary: null },
+    ]);
+  });
+});
+
 describe("parseText on a sparse document", () => {
   it("returns nulls rather than inventing values", () => {
     const resume = parseText("Just some prose with no structure at all.");

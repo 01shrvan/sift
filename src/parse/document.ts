@@ -20,34 +20,38 @@ export async function parseDocument(bytes: Uint8Array): Promise<Resume> {
   const kind = detectKind(bytes);
   let text: string;
   let pages: number;
+  let sourceCharacters: number;
   if (kind === "pdf") {
     const out = await extractPdf(bytes);
     text = out.text;
     pages = out.pages;
+    sourceCharacters = out.sourceCharacters ?? text.length;
   } else if (kind === "docx") {
     const out = await extractDocx(bytes);
     text = out.text;
     pages = out.pages;
+    sourceCharacters = text.length;
   } else {
     text = new TextDecoder().decode(bytes);
     pages = 1;
+    sourceCharacters = text.length;
   }
-  return finish(text, kind, pages, started);
+  return finish(text, kind, pages, started, sourceCharacters);
 }
 
 export function parseText(text: string): Resume {
   const started = performance.now();
-  return finish(text, "text", 1, started);
+  return finish(text, "text", 1, started, text.length);
 }
 
-function finish(text: string, source: SourceKind, pages: number, started: number): Resume {
+function finish(text: string, source: SourceKind, pages: number, started: number, sourceCharacters: number): Resume {
   const resume = assemble(text);
   return {
     ...resume,
     meta: {
       source,
       pages,
-      characters: text.length,
+      characters: sourceCharacters,
       usedFallback: false,
       durationMs: Number((performance.now() - started).toFixed(2)),
       coverage: coverageOf(resume),

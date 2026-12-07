@@ -27,7 +27,7 @@ Use Sift's hosted HTTP API to extract resume data from a user-provided PDF or DO
 
 ## Response and limits
 
-The response contains `basics`, `work`, `education`, `skills`, `projects`, `certificates`, `languages`, and `meta`. The metadata reports source type, page count, extracted character count, parser duration, and `coverage.found` / `coverage.missing`.
+The response contains `basics`, `work`, `education`, `skills`, `projects`, `certificates`, `awards`, `languages`, and `meta`. The metadata reports source type, page count, extracted character count, parser duration, and `coverage.found` / `coverage.missing`.
 
 `basics.summary` contains recognized summary-section text, or a qualifying profile/preamble from the header when no summary section is present. It is limited to 800 characters. Sift does not generate or rewrite this text; a null value means no summary text was extracted.
 

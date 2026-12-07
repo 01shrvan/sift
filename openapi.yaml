@@ -223,6 +223,14 @@ components:
         issuer: { type: string, nullable: true }
         date: { type: string, nullable: true }
         url: { type: string, nullable: true }
+    Award:
+      type: object
+      properties:
+        title: { type: string }
+        awarder: { type: string, nullable: true }
+        date: { type: string, nullable: true }
+        summary: { type: string, nullable: true }
+      required: [title]
     Language:
       type: object
       properties:
@@ -268,6 +276,9 @@ components:
         certificates:
           type: array
           items: { $ref: "#/components/schemas/Certificate" }
+        awards:
+          type: array
+          items: { $ref: "#/components/schemas/Award" }
         languages:
           type: array
           items: { $ref: "#/components/schemas/Language" }

@@ -1,5 +1,6 @@
-import { emptyResume, FIELD_PATHS, type Certificate, type Language, type Resume } from "../schema.js";
+import { emptyResume, FIELD_PATHS, type Award, type Certificate, type Language, type Resume } from "../schema.js";
 import { findEmail, findPhone, findProfiles } from "./contact.js";
+import { normaliseDate } from "./dates.js";
 import { parseEducation, parseProjects, parseSkills, parseWork } from "./entries.js";
 import { findAddressLocation, findLocation } from "./location.js";
 import { splitSections } from "./sections.js";
@@ -48,6 +49,40 @@ function parseCertificates(lines: string[]): Certificate[] {
     .map((line) => stripBullet(line).trim())
     .filter((line) => line.length > 0)
     .map((line) => ({ name: line, issuer: null, date: null, url: null }));
+}
+
+const MONTH_NAMES = [
+  "january", "jan", "february", "feb", "march", "mar", "april", "apr", "may", "june", "jun",
+  "july", "jul", "august", "aug", "september", "sept", "sep", "october", "oct", "november",
+  "nov", "december", "dec",
+].join("|");
+const MONTH_YEAR = new RegExp(String.raw`\b(?:${MONTH_NAMES})\.?\s*'?\d{4}\b`, "i");
+
+function findAwardDate(line: string): string | null {
+  const monthYear = line.match(MONTH_YEAR);
+  if (monthYear !== null) {
+    const normalised = normaliseDate(monthYear[0]);
+    if (normalised !== null) return normalised;
+  }
+  const year = line.match(/\b(19\d{2}|20\d{2})\b/);
+  return year?.[1] ?? null;
+}
+
+function parseAwards(lines: string[]): Award[] {
+  const out: Award[] = [];
+  for (const raw of lines) {
+    const line = stripBullet(raw).trim();
+    if (line.length === 0) continue;
+    const pieces = line.split("|").map((piece) => piece.trim()).filter((piece) => piece.length > 0);
+    const title = pieces[0] ?? line;
+    out.push({
+      title,
+      awarder: pieces[1] ?? null,
+      date: findAwardDate(line),
+      summary: pieces.length > 2 ? pieces.slice(2).join(" | ") : null,
+    });
+  }
+  return out;
 }
 
 function parseLanguages(lines: string[]): Language[] {
@@ -126,6 +161,7 @@ export function assemble(text: string): Omit<Resume, "meta"> {
   resume.skills = parseSkills(sections.get("skills") ?? []);
   resume.projects = parseProjects(sections.get("projects") ?? []);
   resume.certificates = parseCertificates(sections.get("certificates") ?? []);
+  resume.awards = parseAwards(sections.get("awards") ?? []);
   resume.languages = parseLanguages(sections.get("languages") ?? []);
 
   return resume;
