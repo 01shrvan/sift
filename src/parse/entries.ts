@@ -263,9 +263,44 @@ function blankProject(): Project {
   return { name: null, description: null, url: null, startDate: null, endDate: null, highlights: [] };
 }
 
+const PROJECT_LINK = /\bview\s+project\b/i;
+
+function projectFromHeading(line: string): Project {
+  const range = hasDateRange(line) ? findDateRange(line) : null;
+  const withoutLink = line.replace(PROJECT_LINK, "").trim();
+  const rest = range === null ? withoutLink : stripDateRange(withoutLink);
+  const pieces = parts(rest);
+  const project = blankProject();
+  project.name = pieces[0] ?? (rest.length > 0 ? rest : null);
+  project.startDate = range?.startDate ?? null;
+  project.endDate = range?.endDate ?? null;
+  if (pieces.length > 1) project.description = pieces.slice(1).join(" — ");
+  return project;
+}
+
 export function parseProjects(lines: string[]): Project[] {
   const projects: Project[] = [];
   let current: Project | null = null;
+
+  // Some resume templates render each project title as a bullet with a link label.
+  // In those sections, the title marker is a stronger boundary than the bullet glyph.
+  if (lines.some((line) => PROJECT_LINK.test(stripBullet(line)))) {
+    for (const raw of lines) {
+      const line = stripBullet(raw);
+      if (PROJECT_LINK.test(line)) {
+        current = projectFromHeading(line);
+        projects.push(current);
+      } else {
+        if (current === null) {
+          current = blankProject();
+          projects.push(current);
+        }
+        current.highlights.push(line);
+      }
+    }
+    return projects.filter((project) => project.name !== null || project.highlights.length > 0);
+  }
+
   for (const line of lines) {
     if (isBullet(line)) {
       if (current === null) {
@@ -275,14 +310,7 @@ export function parseProjects(lines: string[]): Project[] {
       current.highlights.push(stripBullet(line));
       continue;
     }
-    const range = hasDateRange(line) ? findDateRange(line) : null;
-    const rest = range === null ? line : stripDateRange(line);
-    const pieces = parts(rest);
-    current = blankProject();
-    current.name = pieces[0] ?? (rest.length > 0 ? rest : null);
-    current.startDate = range?.startDate ?? null;
-    current.endDate = range?.endDate ?? null;
-    if (pieces.length > 1) current.description = pieces.slice(1).join(" — ");
+    current = projectFromHeading(line);
     projects.push(current);
   }
   return projects.filter((p) => p.name !== null || p.highlights.length > 0);

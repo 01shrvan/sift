@@ -133,4 +133,30 @@ describe("parseProjects", () => {
     expect(projects).toHaveLength(2);
     expect(projects[1]!.name).toBe("parchi");
   });
+
+  it("starts a new project at linked title bullets and keeps wrapped details together", () => {
+    const projects = parseProjects([
+      "• Parchi | Next.js, TypeScript, React, Supabase View Project",
+      "• Building an organiser for medical papers, where one photo is enough to get",
+      "every report | prescription and bill filed, dated and searchable.",
+      "• Each extracted value points back to its source on the page.",
+      "• Align Network | Next.js, Prisma, Neon Postgres View Project",
+      "• Reached 134 waitlist signups before launch.",
+      "• Packdaddy | Node.js, CLI tooling, npm View Project",
+      "• Audits npm, pnpm, yarn, and bun projects in one command.",
+    ]);
+
+    expect(projects.map((project) => project.name)).toEqual([
+      "Parchi",
+      "Align Network",
+      "Packdaddy",
+    ]);
+    expect(projects[0]!.highlights).toContain(
+      "every report | prescription and bill filed, dated and searchable.",
+    );
+    expect(projects[1]!.highlights).toContain("Reached 134 waitlist signups before launch.");
+    expect(projects[2]!.highlights).toContain(
+      "Audits npm, pnpm, yarn, and bun projects in one command.",
+    );
+  });
 });
