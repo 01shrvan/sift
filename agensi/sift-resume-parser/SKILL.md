@@ -1,36 +1,28 @@
 ---
 name: sift-resume-parser
-description: Parse text-based PDF and DOCX resumes, or already-extracted resume text, through Sift's HTTP API into JSON Resume. Extracts existing summary text without generating one; scanned image-only PDFs and legacy DOC files are unsupported.
+description: Parse a local text-based PDF or DOCX resume into JSON Resume on the buyer's machine. Extracts existing details and summary text without inventing values; scanned image-only PDFs and legacy DOC files are unsupported.
 ---
 
 # Sift Resume Parser
 
-Use Sift's hosted HTTP API to extract resume data from a user-provided PDF or DOCX file. The parser uses deterministic extraction and does not call an LLM.
+Run Sift's deterministic local parser. No resume is uploaded to Sift, Agensi tools, or any other external service. No LLM, API key, account, or creator-operated server is used.
+
+**Requires:** Node.js 22+, `npm`, local read access to a user-provided PDF or DOCX, and permission to install the open-source `unpdf` and `zod` packages listed in `package.json`. Scanned image-only PDFs, legacy `.doc`, and image/audio resumes are unsupported. The input must be no larger than 10 MiB.
 
 ## Parse a resume
 
-1. Check that the input is a PDF or DOCX and is no larger than 10 MiB. Legacy `.doc` files are not supported.
-2. Tell the user that the file will be sent to Sift's hosted parser at `sift.astra.deno.net`. The project does not document a server-side retention policy, so do not promise that files are stored or deleted. If the user has said not to send the file to an external service, do not upload it.
-3. Send the document to `https://sift.astra.deno.net/v1/parse`, using an available HTTP client. It accepts either a multipart upload with the field name `file` or raw PDF/DOCX bytes with the matching document content type. For example:
+1. Confirm the user wants this local file read. Check that it is a PDF or DOCX, is not empty, and is no larger than 10 MiB. Use only a file supplied or approved by the user; never scan a directory or collect other resumes.
+2. Create a temporary working directory. Load `scripts/sift-resume-parser.mjs`, `package.json`, this skill, and no other resume files. Save `scripts/sift-resume-parser.mjs` unchanged as `sift-resume-parser.mjs`; save `package.json` unchanged in the temporary directory.
+3. Check `node --version`. From the temporary directory, run `npm install --ignore-scripts --omit=optional`. This installs declared dependencies; it does not send the resume anywhere. Skip this step if `unpdf` and `zod` are already installed.
+4. Run `node sift-resume-parser.mjs <absolute-path-to-user-resume>`. Capture stdout as JSON; stderr and nonzero exit status mean parsing failed. Do not paste the resume into another network service.
+5. On success, preserve the returned JSON Resume structure and `meta` block. Do not infer values for null or absent fields. Summaries are extracted from recognized summary sections or qualifying profile/preamble text; Sift does not write or generate a summary. If `basics.summary` is null, say no summary text was extracted rather than inventing one.
+6. Return full JSON when requested. Otherwise, summarize only returned content, explain `meta.coverage.missing`, and mention extraction gaps. Do not rank candidates, make hiring recommendations, verify candidate history, or infer protected characteristics.
+7. Remove the temporary script, package files, dependency directory, output copies, and logs. Never log or retain resume contents. Temporary output for delivery is fine only if the user requests it.
 
-   ```sh
-   curl --fail-with-body -sS \
-     -F "file=@/path/to/resume.pdf" \
-     https://sift.astra.deno.net/v1/parse
-   ```
+## Output
 
-   Replace the example path with the actual user-provided file path. Each file request is limited to 10 MiB. Do not add credentials; the project defines no authentication scheme.
-4. For text already extracted by the caller, send a JSON object with a non-empty `text` string to `https://sift.astra.deno.net/v1/parse/text`. Prefer uploading the original supported file when available. Do not send JSON text to `/v1/parse`; it returns an unsupported-media-type error. Text requests are also limited to 10 MiB.
-5. Check the HTTP status. On success, preserve the returned JSON Resume structure and its `meta` block. Do not infer values for null or absent fields. Explain any paths in `meta.coverage.missing` when summarizing the result.
-6. Sift extracts summary text already present in a recognized summary section. If there is no such section, it may extract a qualifying profile or preamble from the header. It never writes or generates a summary. If `basics.summary` is null, say no summary text was extracted; do not invent one.
-7. Return the full JSON when requested. Otherwise, summarize only what the response contains and mention the coverage gaps. Do not rank candidates or make hiring recommendations from the extracted fields.
+Output contains `basics`, `work`, `education`, `skills`, `projects`, `certificates`, `awards`, `languages`, and `meta`. `projects[].url` contains links read from PDF project links when present. `awards[]` contains title, awarder, date, and summary only when present.
 
-## Response and limits
+`meta` reports source type, page count, extracted character count, parser duration, `usedFallback`, and `coverage.found` / `coverage.missing`. Coverage tracks only `basics.name`, `basics.email`, `basics.phone`, `basics.location.city`, `basics.profiles`, `work`, `education`, and `skills`; it does not measure completeness of every output field.
 
-The response contains `basics`, `work`, `education`, `skills`, `projects`, `certificates`, `awards`, `languages`, and `meta`. The metadata reports source type, page count, extracted character count, parser duration, and `coverage.found` / `coverage.missing`.
-
-`basics.summary` contains recognized summary-section text, or a qualifying profile/preamble from the header when no summary section is present. It is limited to 800 characters. Sift does not generate or rewrite this text; a null value means no summary text was extracted.
-
-Coverage tracks only these paths: `basics.name`, `basics.email`, `basics.phone`, `basics.location.city`, `basics.profiles`, `work`, `education`, and `skills`. It does not measure completeness of every output field.
-
-PDF extraction reads the document's text layer. Scanned image-only PDFs are unsupported because the service does not perform OCR. DOCX files are supported; legacy DOC files are not. The deterministic parser can omit or misclassify information, so treat the result as extracted data rather than a verified account of the candidate's history. File and text requests are limited to 10 MiB. The supplied resume is sent to Sift's hosted service; the repository does not document a server-side retention policy.
+PDF extraction reads the document's text layer. DOCX files are supported. The deterministic parser can omit or misclassify information, so treat output as extracted data, not a verified account of candidate history. Nothing in this skill requires outbound network access to process the resume; `npm install` only retrieves declared software dependencies.
